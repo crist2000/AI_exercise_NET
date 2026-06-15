@@ -2,7 +2,10 @@
 using System.Collections.Generic;
 using System.Text;
 using System.Xml.Linq;
-
+public class MyData(float[] arr)
+{
+    public void PrintData() => Console.WriteLine(string.Join(" ", arr));
+}
 
 public class Person
 {

@@ -7,20 +7,22 @@ using System.Text;
 
 public class PineconeExt
 {
-    public const string API_KEY = "pcsk_2MQACG_ThnZW3UXCXRLTYsDvep2LpqERNKpsFXQQnyhh9uRJmvQG73TnY1TFxS2QyJauUm";
-    const string REGION = "us-east-1";
-
     public static async Task UpsertVectorsAsync(IndexClient idxPtr, UpsertRequest rqst)
     {
-        //var upRqst = new UpdateRequest
+        //var rqst = new UpsertRequest
         //{
-        //    Id = "A",
         //    Namespace = namespaceName,
-        //    Values = new[] { 5.1f, 5.1f, 5.1f, 5.1f },
-        //    SetMetadata = new Metadata
+        //    Vectors = new[]
         //    {
-        //        ["genre"] = new("SciFi"),
-        //        ["year"] = new(2026),
+        //        new Vector
+        //        {
+        //            Id = "A",
+        //            Values = new[] { 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f },
+        //            Metadata = new Metadata {
+        //                ["genre"] = new("comedy"),
+        //                ["year"] = new(2020),
+        //            },
+        //        },
         //    },
         //};
 
@@ -111,24 +113,50 @@ public class PineconeExt
         Console.WriteLine(namespaces);
     }
 
-    public static async Task CreateIndexAsync(PineconeClient pc, string name)
+    public static async Task<Pinecone.Index> CreateIndexAsync(PineconeClient pc, string name, int dimension)
     {
         var request = new CreateIndexRequest
         {
             Name = name,
-            Dimension = 4,
+            VectorType = VectorType.Dense,
+            Dimension = dimension,
             Metric = MetricType.Cosine,
             Spec = new ServerlessIndexSpec
             {
                 Serverless = new ServerlessSpec
                 {
                     Cloud = ServerlessSpecCloud.Aws,
-                    Region = REGION
+                    Region = Constants.REGION
                 }
             }
         };
 
         var createIndexResponse = await pc.CreateIndexAsync(request);
+        return createIndexResponse;
+    }
+
+    public static async Task DeleteIndexAsync(PineconeClient pc, string name)
+    {
+        await pc.DeleteIndexAsync(name);
+    }
+
+    public static async Task<Pinecone.DeleteResponse> DeleteAllRecords(IndexClient idxPtr, string namaspace)
+    {
+        var indexStatsResponse = await idxPtr.DescribeIndexStatsAsync(new DescribeIndexStatsRequest());
+
+        if (indexStatsResponse.TotalVectorCount > 0)
+        {
+            var deleteResponse = await idxPtr.DeleteAsync(new DeleteRequest
+            {
+                DeleteAll = true,
+                Namespace = namaspace,
+            });
+
+            return deleteResponse;
+        }
+        else
+            Logger.PrintWarn($"No vectors found in database");
+            return null;
     }
 }
 
